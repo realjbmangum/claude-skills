@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Astro UI Patterns - Demo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* ===== ANIMATIONS ===== */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes scaleIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes bounceIn {
+      0% { opacity: 0; transform: scale(0.9); }
+      50% { transform: scale(1.02); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    @keyframes growBar {
+      from { transform: scaleY(0); }
+      to { transform: scaleY(1); }
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .animate { animation: fadeIn 0.5s ease-out forwards; }
+    .animate-slide { animation: slideIn 0.5s ease-out forwards; }
+    .animate-scale { animation: scaleIn 0.5s ease-out forwards; }
+    .animate-bounce { animation: bounceIn 0.6s ease-out forwards; }
+    .animate-delay-1 { animation-delay: 0.1s; }
+    .animate-delay-2 { animation-delay: 0.2s; }
+    .animate-delay-3 { animation-delay: 0.3s; }
+    .animate-delay-4 { animation-delay: 0.4s; }
+
+    /* ===== SCROLL REVEAL ===== */
+    .reveal {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ===== HOVER EFFECTS ===== */
+    .card-lift {
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card-lift:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.1);
+    }
+    .btn-press {
+      transition: transform 0.1s ease;
+    }
+    .btn-press:active {
+      transform: scale(0.96);
+    }
+    .img-zoom {
+      overflow: hidden;
+      border-radius: 8px;
+    }
+    .img-zoom img {
+      transition: transform 0.3s ease;
+    }
+    .img-zoom:hover img {
+      transform: scale(1.08);
+    }
+
+    /* ===== SKELETON ===== */
+    .skeleton {
+      background: linear-gradient(90deg, #e5e5e5 25%, #f0f0f0 50%, #e5e5e5 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+    }
+
+    /* ===== SPINNER ===== */
+    .spinner {
+      width: 24px;
+      height: 24px;
+      border: 3px solid #e5e5e5;
+      border-top-color: #f97316;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    /* ===== PROGRESS BAR ===== */
+    .progress-bar {
+      height: 6px;
+      background: #e5e5e5;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #f97316, #fb923c);
+      transition: width 0.3s ease;
+      border-radius: 3px;
+    }
+
+    /* ===== CSS BAR CHART ===== */
+    .chart-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      height: 200px;
+      padding: 16px 16px 0 16px;
+      border-bottom: 2px solid #e5e5e5;
+    }
+    .bar-group {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .bar {
+      width: 100%;
+      max-width: 40px;
+      height: var(--height);
+      background: linear-gradient(180deg, #f97316, #fb923c);
+      border-radius: 4px 4px 0 0;
+      transform-origin: bottom;
+      transform: scaleY(0);
+    }
+    .bar.grow {
+      animation: growBar 1s ease-out forwards;
+    }
+    .bar-label {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #666;
+    }
+
+    /* ===== REDUCED MOTION ===== */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* ===== SECTION DIVIDER ===== */
+    section {
+      padding: 4rem 0;
+      border-bottom: 1px solid #e5e5e5;
+    }
+    section:last-of-type {
+      border-bottom: none;
+    }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+  <!-- HERO -->
+  <header class="bg-gradient-to-br from-orange-500 to-orange-600 text-white py-16">
+    <div class="max-w-4xl mx-auto px-6">
+      <h1 class="text-4xl font-bold opacity-0 animate">Astro UI Patterns</h1>
+      <p class="text-xl mt-3 text-orange-100 opacity-0 animate animate-delay-1">Animations, loading states, and data visualization</p>
+      <p class="mt-2 text-orange-200 opacity-0 animate animate-delay-2">Everything below is from a single skill file. No frameworks, no build step.</p>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-6">
+
+    <!-- SECTION 1: CSS ANIMATIONS -->
+    <section>
+      <h2 class="text-2xl font-bold mb-6">1. CSS Animations (On Load)</h2>
+      <p class="text-gray-600 mb-6">These play automatically when the page loads. Each uses a staggered delay.</p>
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+        <div class="bg-white rounded-lg p-6 shadow-sm opacity-0 animate">
+          <div class="text-orange-500 font-bold mb-1">Fade In</div>
+          <p class="text-sm text-gray-500">translateY + opacity</p>
+        </div>
+        <div class="bg-white rounded-lg p-6 shadow-sm opacity-0 animate-slide animate-delay-1">
+          <div class="text-blue-500 font-bold mb-1">Slide In</div>
+          <p class="text-sm text-gray-500">translateX + opacity</p>
+        </div>
+        <div class="bg-white rounded-lg p-6 shadow-sm opacity-0 animate-scale animate-delay-2">
+          <div class="text-green-500 font-bold mb-1">Scale In</div>
+          <p class="text-sm text-gray-500">scale + opacity</p>
+        </div>
+        <div class="bg-white rounded-lg p-6 shadow-sm opacity-0 animate-bounce animate-delay-3">
+          <div class="text-purple-500 font-bold mb-1">Bounce In</div>
+          <p class="text-sm text-gray-500">scale overshoot</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: SCROLL-TRIGGERED -->
+    <section>
+      <h2 class="text-2xl font-bold mb-6">2. Scroll-Triggered Animations</h2>
+      <p class="text-gray-600 mb-6">These appear as you scroll down. Uses Intersection Observer.</p>
+      <div class="space-y-6">
+        <div class="reveal bg-white rounded-lg p-6 shadow-sm">
+          <h3 class="font-semibold text-lg">First Card</h3>
+          <p class="text-gray-500 mt-1">This fades in and slides up when it enters the viewport.</p>
+        </div>
+        <div class="reveal bg-white rounded-lg p-6 shadow-sm">
+          <h3 class="font-semibold text-lg">Second Card</h3>
+          <p class="text-gray-500 mt-1">Same pattern, triggered independently per element.</p>
+        </div>
+        <div class="reveal bg-white rounded-lg p-6 shadow-sm">
+          <h3 class="font-semibold text-lg">Third Card</h3>
+          <p class="text-gray-500 mt-1">The observer disconnects after reveal to avoid re-triggering.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: HOVER EFFECTS -->
+    <section>
+      <h2 class="text-2xl font-bold mb-6">3. Hover Effects</h2>
+      <p class="text-gray-600 mb-6">Hover over these to see the interactions.</p>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <!-- Card Lift -->
+        <div class="card-lift bg-white rounded-lg p-6 shadow-sm cursor-pointer">
+          <div class="text-lg font-semibold mb-1">Card Lift</div>
+          <p class="text-sm text-gray-500">Lifts up with shadow on hover</p>
+        </div>
+        <!-- Button Press -->
+        <div class="bg-white rounded-lg p-6 shadow-sm text-center">
+          <div class="text-lg font-semibold mb-3">Button Press</div>
+          <button class="btn-press bg-orange-500 text-white px-6 py-2 rounded-lg font-medium hover:bg-orange-600">
+            Click Me
+          </button>
+        </div>
+        <!-- Image Zoom -->
+        <div class="bg-white rounded-lg shadow-sm overflow-hidden">
+          <div class="img-zoom">
+            <img src="https://picsum.photos/seed/astro/400/200" alt="Demo image" class="w-full h-32 object-cover" loading="lazy">
+          </div>
+          <div class="p-4">
+            <div class="text-lg font-semibold">Image Zoom</div>
+            <p class="text-sm text-gray-500">Hover the image above</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: LOADING STATES -->
+    <section>
+      <h2 class="text-2xl font-bold mb-6">4. Loading States</h2>
+      <p class="text-gray-600 mb-6">Spinners, skeletons, buttons, and progress bars.</p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-8">
+        <!-- Spinners -->
+        <div class="bg-white rounded-lg p-6 shadow-sm">
+          <h3 class="font-semibold mb-4">Spinners</h3>
+          <div class="flex items-center gap-6">
+            <div class="w-4 h-4 border-2 border-gray-200 border-t-orange-500 rounded-full" style="animation: spin 0.8s linear infinite;"></div>
+            <div class="spinner"></div>
+            <div class="w-12 h-12 border-4 border-gray-200 border-t-orange-500 rounded-full" style="animation: spin 0.8s linear infinite;"></div>
+          </div>
+          <p class="text-xs text-gray-400 mt-3">Small / Medium / Large</p>
+        </div>
+
+        <!-- Skeleton -->
+        <div class="bg-white rounded-lg p-6 shadow-sm">
+          <h3 class="font-semibold mb-4">Skeleton Loader</h3>
+          <div class="flex gap-3">
+            <div class="skeleton w-10 h-10 rounded-full shrink-0"></div>
+            <div class="flex-1 space-y-2 pt-1">
+              <div class="skeleton h-4 w-3/4 rounded"></div>
+              <div class="skeleton h-4 w-1/2 rounded"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Button Loading -->
+        <div class="bg-white rounded-lg p-6 shadow-sm">
+          <h3 class="font-semibold mb-4">Button Loading</h3>
+          <button id="demo-btn" class="btn-press bg-orange-500 text-white px-6 py-2.5 rounded-lg font-medium hover:bg-orange-600 flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed">
+            <span id="btn-text">Submit Order</span>
+            <span id="btn-loading" class="hidden flex items-center gap-2">
+              <svg class="w-5 h-5" style="animation: spin 0.8s linear infinite;" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+              </svg>
+              Processing...
+            </span>
+          </button>
+          <p class="text-xs text-gray-400 mt-2">Click to see loading state (resets after 2s)</p>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="bg-white rounded-lg p-6 shadow-sm">
+          <h3 class="font-semibold mb-4">Progress Bar</h3>
+          <div class="progress-bar mb-3">
+            <div class="progress-fill" id="demo-progress" style="width: 0%"></div>
+          </div>
+          <button id="progress-btn" class="btn-press text-sm bg-gray-100 text-gray-700 px-4 py-1.5 rounded hover:bg-gray-200">
+            Start Progress
+          </button>
+          <span class="text-xs text-gray-400 ml-2" id="progress-label">0%</span>
+        </div>
+      </div>
+
+      <!-- Skeleton Card -->
+      <div class="mt-8">
+        <h3 class="font-semibold mb-4">Skeleton Card</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+          <div class="bg-white rounded-lg shadow-sm overflow-hidden">
+            <div class="skeleton h-40"></div>
+            <div class="p-4 space-y-2">
+              <div class="skeleton h-5 w-3/4 rounded"></div>
+              <div class="skeleton h-4 w-full rounded"></div>
+              <div class="skeleton h-4 w-2/3 rounded"></div>
+            </div>
+          </div>
+          <div class="bg-white rounded-lg shadow-sm overflow-hidden">
+            <div class="skeleton h-40"></div>
+            <div class="p-4 space-y-2">
+              <div class="skeleton h-5 w-3/4 rounded"></div>
+              <div class="skeleton h-4 w-full rounded"></div>
+              <div class="skeleton h-4 w-2/3 rounded"></div>
+            </div>
+          </div>
+          <div class="bg-white rounded-lg shadow-sm overflow-hidden">
+            <div class="skeleton h-40"></div>
+            <div class="p-4 space-y-2">
+              <div class="skeleton h-5 w-3/4 rounded"></div>
+              <div class="skeleton h-4 w-full rounded"></div>
+              <div class="skeleton h-4 w-2/3 rounded"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: ANIMATED COUNTERS -->
+    <section>
+      <h2 class="text-2xl font-bold mb-6">5. Animated Stat Counters</h2>
+      <p class="text-gray-600 mb-6">Numbers count up when they scroll into view.</p>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <div class="reveal bg-white rounded-lg p-8 shadow-sm text-center">
+          <p class="text-4xl font-bold text-orange-500">
+            <span class="counter" data-target="1234">0</span>
+          </p>
+          <p class="text-gray-500 mt-1">Subscribers</p>
+        </div>
+        <div class="reveal bg-white rounded-lg p-8 shadow-sm text-center">
+          <p class="text-4xl font-bold text-green-500">
+            $<span class="counter" data-target="5678">0</span>
+          </p>
+          <p class="text-gray-500 mt-1">Revenue</p>
+        </div>
+        <div class="reveal bg-white rounded-lg p-8 shadow-sm text-center">
+          <p class="text-4xl font-bold text-blue-500">
+            <span class="counter" data-target="89">0</span>%
+          </p>
+          <p class="text-gray-500 mt-1">Growth</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 6: CSS BAR CHART -->
+    <section>
+      <h2 class="text-2xl font-bold mb-6">6. CSS-Only Bar Chart</h2>
+      <p class="text-gray-600 mb-6">Zero dependencies. Bars animate in when scrolled into view.</p>
+      <div class="reveal bg-white rounded-lg p-6 shadow-sm">
+        <h3 class="font-semibold mb-2">Monthly Sales</h3>
+        <div class="chart-bars" id="chart">
+          <div class="bar-group">
+            <div class="bar" style="--height: 60%"><span class="sr-only">Jan: 60%</span></div>
+            <span class="bar-label">Jan</span>
+          </div>
+          <div class="bar-group">
+            <div class="bar" style="--height: 80%"><span class="sr-only">Feb: 80%</span></div>
+            <span class="bar-label">Feb</span>
+          </div>
+          <div class="bar-group">
+            <div class="bar" style="--height: 45%"><span class="sr-only">Mar: 45%</span></div>
+            <span class="bar-label">Mar</span>
+          </div>
+          <div class="bar-group">
+            <div class="bar" style="--height: 90%"><span class="sr-only">Apr: 90%</span></div>
+            <span class="bar-label">Apr</span>
+          </div>
+          <div class="bar-group">
+            <div class="bar" style="--height: 70%"><span class="sr-only">May: 70%</span></div>
+            <span class="bar-label">May</span>
+          </div>
+          <div class="bar-group">
+            <div class="bar" style="--height: 95%"><span class="sr-only">Jun: 95%</span></div>
+            <span class="bar-label">Jun</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 7: FULL PAGE OVERLAY -->
+    <section class="pb-16">
+      <h2 class="text-2xl font-bold mb-6">7. Full Page Loading Overlay</h2>
+      <p class="text-gray-600 mb-6">Click to trigger a full-screen loading overlay (dismisses after 2s).</p>
+      <button id="overlay-btn" class="btn-press bg-gray-800 text-white px-6 py-2.5 rounded-lg font-medium hover:bg-gray-900">
+        Show Overlay
+      </button>
+    </section>
+  </main>
+
+  <!-- FULL PAGE OVERLAY -->
+  <div id="loading-overlay" class="fixed inset-0 bg-white/80 backdrop-blur-sm flex items-center justify-center z-50 hidden">
+    <div class="text-center">
+      <div class="w-12 h-12 border-4 border-gray-200 border-t-orange-500 rounded-full mx-auto mb-4" style="animation: spin 0.8s linear infinite;"></div>
+      <p class="text-gray-600">Loading...</p>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="bg-gray-100 py-8 mt-0 border-t">
+    <div class="max-w-4xl mx-auto px-6 text-center text-gray-400 text-sm">
+      <p>Built with the <strong>astro-ui-patterns</strong> skill</p>
+      <p class="mt-1">All patterns are zero-dependency (except Chart.js section, not shown here)</p>
+      <p class="mt-1">Respects <code>prefers-reduced-motion</code> automatically</p>
+    </div>
+  </footer>
+
+  <script>
+    // ===== SCROLL REVEAL =====
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+    // ===== BAR CHART GROW =====
+    const chartObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.querySelectorAll('.bar').forEach((bar, i) => {
+            setTimeout(() => bar.classList.add('grow'), i * 100);
+          });
+          chartObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.2 });
+
+    const chart = document.getElementById('chart');
+    if (chart) chartObserver.observe(chart);
+
+    // ===== ANIMATED COUNTERS =====
+    document.querySelectorAll('.counter').forEach(counter => {
+      const target = parseInt(counter.dataset.target);
+      const duration = 2000;
+      const step = target / (duration / 16);
+      let current = 0;
+
+      const update = () => {
+        current += step;
+        if (current < target) {
+          counter.textContent = Math.floor(current).toLocaleString();
+          requestAnimationFrame(update);
+        } else {
+          counter.textContent = target.toLocaleString();
+        }
+      };
+
+      const counterObserver = new IntersectionObserver(entries => {
+        if (entries[0].isIntersecting) {
+          update();
+          counterObserver.disconnect();
+        }
+      }, { threshold: 0.5 });
+      counterObserver.observe(counter);
+    });
+
+    // ===== BUTTON LOADING DEMO =====
+    const demoBtn = document.getElementById('demo-btn');
+    const btnText = document.getElementById('btn-text');
+    const btnLoading = document.getElementById('btn-loading');
+
+    demoBtn.addEventListener('click', () => {
+      demoBtn.disabled = true;
+      btnText.classList.add('hidden');
+      btnLoading.classList.remove('hidden');
+      btnLoading.classList.add('flex');
+      setTimeout(() => {
+        demoBtn.disabled = false;
+        btnText.classList.remove('hidden');
+        btnLoading.classList.add('hidden');
+        btnLoading.classList.remove('flex');
+      }, 2000);
+    });
+
+    // ===== PROGRESS BAR DEMO =====
+    const progressBtn = document.getElementById('progress-btn');
+    const progressFill = document.getElementById('demo-progress');
+    const progressLabel = document.getElementById('progress-label');
+
+    progressBtn.addEventListener('click', () => {
+      let pct = 0;
+      progressBtn.disabled = true;
+      progressBtn.classList.add('opacity-50');
+      const interval = setInterval(() => {
+        pct += Math.random() * 15;
+        if (pct >= 100) {
+          pct = 100;
+          clearInterval(interval);
+          setTimeout(() => {
+            pct = 0;
+            progressFill.style.width = '0%';
+            progressLabel.textContent = '0%';
+            progressBtn.disabled = false;
+            progressBtn.classList.remove('opacity-50');
+          }, 1500);
+        }
+        progressFill.style.width = `${pct}%`;
+        progressLabel.textContent = `${Math.round(pct)}%`;
+      }, 300);
+    });
+
+    // ===== OVERLAY DEMO =====
+    const overlayBtn = document.getElementById('overlay-btn');
+    const overlay = document.getElementById('loading-overlay');
+
+    overlayBtn.addEventListener('click', () => {
+      overlay.classList.remove('hidden');
+      setTimeout(() => overlay.classList.add('hidden'), 2000);
+    });
+  </script>
+</body>
+</html>

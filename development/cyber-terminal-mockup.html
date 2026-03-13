@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXUS // Skills Command Center</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            mono: ['JetBrains Mono', 'monospace'],
+            display: ['Orbitron', 'sans-serif'],
+          },
+          colors: {
+            neon: {
+              green: '#00ff41',
+              cyan: '#00f0ff',
+              orange: '#ff6b00',
+              pink: '#ff0080',
+              purple: '#b026ff',
+              yellow: '#f0ff00',
+            },
+            cyber: {
+              900: '#0a0a0f',
+              800: '#0d0d14',
+              700: '#12121c',
+              600: '#1a1a2e',
+              500: '#242438',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { font-family: 'JetBrains Mono', monospace; }
+    body { background: #0a0a0f; color: #c0c0c0; overflow: hidden; height: 100vh; }
+
+    /* ===== MATRIX RAIN CANVAS ===== */
+    #matrix-bg {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 0;
+      opacity: 0.04;
+      pointer-events: none;
+    }
+
+    /* ===== SCAN LINES ===== */
+    .scanlines::after {
+      content: '';
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0, 0, 0, 0.08) 2px,
+        rgba(0, 0, 0, 0.08) 4px
+      );
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* ===== GLOW EFFECTS ===== */
+    .glow-green { text-shadow: 0 0 10px rgba(0, 255, 65, 0.5), 0 0 20px rgba(0, 255, 65, 0.2); }
+    .glow-cyan { text-shadow: 0 0 10px rgba(0, 240, 255, 0.5), 0 0 20px rgba(0, 240, 255, 0.2); }
+    .glow-orange { text-shadow: 0 0 10px rgba(255, 107, 0, 0.5), 0 0 20px rgba(255, 107, 0, 0.2); }
+    .glow-pink { text-shadow: 0 0 10px rgba(255, 0, 128, 0.5), 0 0 20px rgba(255, 0, 128, 0.2); }
+
+    .border-glow-green { box-shadow: 0 0 8px rgba(0, 255, 65, 0.15), inset 0 0 8px rgba(0, 255, 65, 0.05); }
+    .border-glow-cyan { box-shadow: 0 0 8px rgba(0, 240, 255, 0.15), inset 0 0 8px rgba(0, 240, 255, 0.05); }
+    .border-glow-orange { box-shadow: 0 0 8px rgba(255, 107, 0, 0.15), inset 0 0 8px rgba(255, 107, 0, 0.05); }
+
+    /* ===== ANIMATIONS ===== */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideInLeft {
+      from { opacity: 0; transform: translateX(-20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateX(20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes scaleIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes bounceIn {
+      0% { opacity: 0; transform: scale(0.9); }
+      50% { transform: scale(1.02); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes pulse-glow {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    @keyframes typing {
+      from { width: 0; }
+      to { width: 100%; }
+    }
+    @keyframes blink-caret {
+      0%, 100% { border-color: #00ff41; }
+      50% { border-color: transparent; }
+    }
+    @keyframes flicker {
+      0%, 100% { opacity: 1; }
+      92% { opacity: 1; }
+      93% { opacity: 0.8; }
+      94% { opacity: 1; }
+      96% { opacity: 0.9; }
+      97% { opacity: 1; }
+    }
+    @keyframes gridScroll {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(20px); }
+    }
+    @keyframes borderRotate {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .animate-fade { animation: fadeIn 0.5s ease-out forwards; }
+    .animate-slide-left { animation: slideInLeft 0.5s ease-out forwards; }
+    .animate-slide-right { animation: slideInRight 0.5s ease-out forwards; }
+    .animate-scale { animation: scaleIn 0.5s ease-out forwards; }
+    .animate-bounce { animation: bounceIn 0.6s ease-out forwards; }
+    .delay-1 { animation-delay: 0.1s; }
+    .delay-2 { animation-delay: 0.2s; }
+    .delay-3 { animation-delay: 0.3s; }
+    .delay-4 { animation-delay: 0.4s; }
+    .delay-5 { animation-delay: 0.5s; }
+    .delay-6 { animation-delay: 0.6s; }
+    .delay-7 { animation-delay: 0.7s; }
+    .delay-8 { animation-delay: 0.8s; }
+
+    /* ===== TERMINAL ===== */
+    .terminal-line { line-height: 1.6; }
+    .cursor {
+      display: inline-block;
+      width: 8px;
+      height: 16px;
+      background: #00ff41;
+      animation: pulse-glow 1s ease-in-out infinite;
+      vertical-align: text-bottom;
+    }
+    .prompt { color: #00ff41; }
+    .cmd { color: #00f0ff; }
+    .output { color: #888; }
+    .highlight { color: #ff6b00; }
+    .success { color: #00ff41; }
+    .error { color: #ff0080; }
+
+    /* ===== SKILL CARDS ===== */
+    .skill-card {
+      transition: all 0.2s ease;
+      border: 1px solid rgba(0, 240, 255, 0.1);
+      cursor: pointer;
+    }
+    .skill-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(0, 240, 255, 0.3);
+      box-shadow: 0 4px 20px rgba(0, 240, 255, 0.1), inset 0 0 20px rgba(0, 240, 255, 0.02);
+      background: rgba(0, 240, 255, 0.03);
+    }
+    .skill-card:active {
+      transform: scale(0.98);
+    }
+
+    /* ===== CATEGORY TABS ===== */
+    .cat-tab {
+      transition: all 0.15s ease;
+      border-left: 2px solid transparent;
+      cursor: pointer;
+    }
+    .cat-tab:hover {
+      background: rgba(0, 240, 255, 0.05);
+      border-left-color: rgba(0, 240, 255, 0.3);
+    }
+    .cat-tab.active {
+      background: rgba(0, 240, 255, 0.08);
+      border-left-color: #00f0ff;
+      color: #00f0ff;
+    }
+
+    /* ===== SCROLLBAR ===== */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: #0a0a0f; }
+    ::-webkit-scrollbar-thumb { background: #1a1a2e; border-radius: 2px; }
+    ::-webkit-scrollbar-thumb:hover { background: #242438; }
+
+    /* ===== ANIMATED BORDER ===== */
+    .animated-border {
+      background: linear-gradient(90deg, #00f0ff, #b026ff, #ff0080, #ff6b00, #00ff41, #00f0ff);
+      background-size: 300% 300%;
+      animation: borderRotate 6s ease infinite;
+      padding: 1px;
+      border-radius: 8px;
+    }
+    .animated-border-inner {
+      background: #0d0d14;
+      border-radius: 7px;
+    }
+
+    /* ===== SKELETON ===== */
+    .skeleton {
+      background: linear-gradient(90deg, #1a1a2e 25%, #242438 50%, #1a1a2e 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+    }
+
+    /* ===== STATUS INDICATOR ===== */
+    .status-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      animation: pulse-glow 2s ease-in-out infinite;
+    }
+
+    /* ===== REDUCED MOTION ===== */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body class="scanlines">
+
+  <!-- MATRIX RAIN BACKGROUND -->
+  <canvas id="matrix-bg"></canvas>
+
+  <!-- MAIN LAYOUT -->
+  <div class="relative z-10 h-screen flex flex-col">
+
+    <!-- ===== TOP BAR ===== -->
+    <header class="flex items-center justify-between px-4 py-2 border-b border-cyber-600 bg-cyber-900/90 backdrop-blur opacity-0 animate-fade">
+      <div class="flex items-center gap-3">
+        <div class="text-neon-cyan font-display font-bold text-sm tracking-widest" style="animation: flicker 4s infinite;">
+          NEXUS
+        </div>
+        <span class="text-cyber-500">|</span>
+        <span class="text-xs text-gray-500">SKILLS COMMAND CENTER v0.1.0</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <!-- Search -->
+        <div class="relative">
+          <input type="text" placeholder="Search skills..."
+            class="bg-cyber-700 border border-cyber-500 rounded px-3 py-1 text-xs text-gray-300 w-48 focus:outline-none focus:border-neon-cyan/50 placeholder-gray-600">
+          <span class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-600 text-xs">/</span>
+        </div>
+        <!-- Status -->
+        <div class="flex items-center gap-2 text-xs">
+          <div class="status-dot bg-neon-green"></div>
+          <span class="text-gray-500">CONNECTED</span>
+        </div>
+        <!-- Window controls -->
+        <div class="flex gap-1.5">
+          <div class="w-3 h-3 rounded-full bg-neon-pink/60 hover:bg-neon-pink transition cursor-pointer"></div>
+          <div class="w-3 h-3 rounded-full bg-neon-yellow/60 hover:bg-neon-yellow transition cursor-pointer"></div>
+          <div class="w-3 h-3 rounded-full bg-neon-green/60 hover:bg-neon-green transition cursor-pointer"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <div class="flex-1 flex overflow-hidden">
+
+      <!-- LEFT SIDEBAR: CATEGORIES -->
+      <aside class="w-48 border-r border-cyber-600 bg-cyber-900/80 flex flex-col opacity-0 animate-slide-left delay-1">
+        <div class="p-3 border-b border-cyber-600">
+          <div class="text-[10px] text-gray-600 uppercase tracking-widest mb-2">Categories</div>
+        </div>
+        <nav class="flex-1 overflow-y-auto py-1">
+          <div class="cat-tab active px-3 py-2 text-xs" data-cat="all">
+            <span class="text-gray-400 mr-2">*</span> All Skills <span class="text-gray-600 ml-auto float-right">70</span>
+          </div>
+          <div class="cat-tab px-3 py-2 text-xs text-gray-400" data-cat="planning">
+            <span class="text-neon-cyan mr-2">></span> Planning <span class="text-gray-600 ml-auto float-right">3</span>
+          </div>
+          <div class="cat-tab px-3 py-2 text-xs text-gray-400" data-cat="dev">
+            <span class="text-neon-green mr-2">></span> Development <span class="text-gray-600 ml-auto float-right">11</span>
+          </div>
+          <div class="cat-tab px-3 py-2 text-xs text-gray-400" data-cat="marketing">
+            <span class="text-neon-orange mr-2">></span> Marketing <span class="text-gray-600 ml-auto float-right">25</span>
+          </div>
+          <div class="cat-tab px-3 py-2 text-xs text-gray-400" data-cat="content">
+            <span class="text-neon-purple mr-2">></span> Content <span class="text-gray-600 ml-auto float-right">5</span>
+          </div>
+          <div class="cat-tab px-3 py-2 text-xs text-gray-400" data-cat="creative">
+            <span class="text-neon-pink mr-2">></span> Creative <span class="text-gray-600 ml-auto float-right">5</span>
+          </div>
+          <div class="cat-tab px-3 py-2 text-xs text-gray-400" data-cat="data">
+            <span class="text-neon-yellow mr-2">></span> Data <span class="text-gray-600 ml-auto float-right">2</span>
+          </div>
+          <div class="cat-tab px-3 py-2 text-xs text-gray-400" data-cat="security">
+            <span class="text-red-500 mr-2">></span> Security <span class="text-gray-600 ml-auto float-right">4</span>
+          </div>
+          <div class="cat-tab px-3 py-2 text-xs text-gray-400" data-cat="projects">
+            <span class="text-gray-500 mr-2">></span> Projects <span class="text-gray-600 ml-auto float-right">4</span>
+          </div>
+        </nav>
+        <!-- Mini Stats -->
+        <div class="p-3 border-t border-cyber-600">
+          <div class="text-[10px] text-gray-600 uppercase tracking-widest mb-2">Session</div>
+          <div class="space-y-1.5 text-xs">
+            <div class="flex justify-between">
+              <span class="text-gray-500">Skills Used</span>
+              <span class="text-neon-cyan">3</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-500">Uptime</span>
+              <span class="text-neon-green">47m</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- CENTER: SKILLS GRID + CHARTS -->
+      <div class="flex-1 flex flex-col overflow-hidden">
+
+        <!-- SKILLS GRID AREA -->
+        <div class="flex-1 overflow-y-auto p-4">
+
+          <!-- SECTION HEADER -->
+          <div class="flex items-center justify-between mb-4 opacity-0 animate-fade delay-2">
+            <div>
+              <h2 class="text-sm font-display text-neon-cyan tracking-wider">DEVELOPMENT SKILLS</h2>
+              <p class="text-[10px] text-gray-600 mt-0.5">11 skills available</p>
+            </div>
+            <div class="flex gap-2">
+              <button class="text-[10px] bg-cyber-600 text-gray-400 px-2 py-1 rounded hover:bg-cyber-500 hover:text-neon-cyan transition">Grid</button>
+              <button class="text-[10px] bg-cyber-700 text-gray-500 px-2 py-1 rounded hover:bg-cyber-500 hover:text-gray-300 transition">List</button>
+            </div>
+          </div>
+
+          <!-- SKILLS CARDS -->
+          <div class="grid grid-cols-3 gap-3 mb-6">
+            <div class="skill-card rounded-lg bg-cyber-800 p-4 opacity-0 animate-scale delay-2">
+              <div class="flex items-start justify-between mb-2">
+                <span class="text-[10px] bg-neon-green/10 text-neon-green px-1.5 py-0.5 rounded">active</span>
+                <span class="text-gray-600 text-[10px]">dev</span>
+              </div>
+              <h3 class="text-sm text-gray-200 font-medium mb-1">astro-ui-patterns</h3>
+              <p class="text-[11px] text-gray-500 mb-3">Animations, loading states, charts</p>
+              <div class="flex gap-1 flex-wrap">
+                <span class="text-[9px] bg-cyber-600 text-gray-400 px-1.5 py-0.5 rounded">"add animations"</span>
+                <span class="text-[9px] bg-cyber-600 text-gray-400 px-1.5 py-0.5 rounded">"loading spinner"</span>
+              </div>
+            </div>
+
+            <div class="skill-card rounded-lg bg-cyber-800 p-4 opacity-0 animate-scale delay-3">
+              <div class="flex items-start justify-between mb-2">
+                <span class="text-[10px] bg-cyber-600 text-gray-400 px-1.5 py-0.5 rounded">ready</span>
+                <span class="text-gray-600 text-[10px]">dev</span>
+              </div>
+              <h3 class="text-sm text-gray-200 font-medium mb-1">code-review</h3>
+              <p class="text-[11px] text-gray-500 mb-3">Quality, security, maintainability</p>
+              <div class="flex gap-1 flex-wrap">
+                <span class="text-[9px] bg-cyber-600 text-gray-400 px-1.5 py-0.5 rounded">"review this code"</span>
+              </div>
+            </div>
+
+            <div class="skill-card rounded-lg bg-cyber-800 p-4 opacity-0 animate-scale delay-4">
+              <div class="flex items-start justify-between mb-2">
+                <span class="text-[10px] bg-cyber-600 text-gray-400 px-1.5 py-0.5 rounded">ready</span>
+                <span class="text-gray-600 text-[10px]">dev</span>
+              </div>
+              <h3 class="text-sm text-gray-200 font-medium mb-1">design-review</h3>
+              <p class="text-[11px] text-gray-500 mb-3">UI patterns, accessibility, responsive</p>
+              <div class="flex gap-1 flex-wrap">
+                <span class="text-[9px] bg-cyber-600 text-gray-400 px-1.5 py-0.5 rounded">"design review"</span>
+              </div>
+            </div>
+
+            <div class="skill-card rounded-lg bg-cyber-800 p-4 opacity-0 animate-scale delay-5">
+              <div class="flex items-start justify-between mb-2">
+                <span class="text-[10px] bg-neon-orange/10 text-neon-orange px-1.5 py-0.5 rounded">popular</span>
+                <span class="text-gray-600 text-[10px]">dev</span>
+              </div>
+              <h3 class="text-sm text-gray-200 font-medium mb-1">flowy-flowchart</h3>
+              <p class="text-[11px] text-gray-500 mb-3">Diagrams and architecture viz</p>
+              <div class="flex gap-1 flex-wrap">
+                <span class="text-[9px] bg-cyber-600 text-gray-400 px-1.5 py-0.5 rounded">"create a flowchart"</span>
+              </div>
+            </div>
+
+            <div class="skill-card rounded-lg bg-cyber-800 p-4 opacity-0 animate-scale delay-6">
+              <div class="flex items-start justify-between mb-2">
+                <span class="text-[10px] bg-cyber-600 text-gray-400 px-1.5 py-0.5 rounded">ready</span>
+                <span class="text-gray-600 text-[10px]">dev</span>
+              </div>
+              <h3 class="text-sm text-gray-200 font-medium mb-1">flowy-ui-mockup</h3>
+              <p class="text-[11px] text-gray-500 mb-3">iOS-style device frame mockups</p>
+              <div class="flex gap-1 flex-wrap">
+                <span class="text-[9px] bg-cyber-600 text-gray-400 px-1.5 py-0.5 rounded">"mockup this screen"</span>
+              </div>
+            </div>
+
+            <div class="skill-card rounded-lg bg-cyber-800 p-4 opacity-0 animate-scale delay-7">
+              <div class="flex items-start justify-between mb-2">
+                <span class="text-[10px] bg-cyber-600 text-gray-400 px-1.5 py-0.5 rounded">ready</span>
+                <span class="text-gray-600 text-[10px]">dev</span>
+              </div>
+              <h3 class="text-sm text-gray-200 font-medium mb-1">security-review</h3>
+              <p class="text-[11px] text-gray-500 mb-3">Vulnerabilities, secrets, auth</p>
+              <div class="flex gap-1 flex-wrap">
+                <span class="text-[9px] bg-cyber-600 text-gray-400 px-1.5 py-0.5 rounded">"security review"</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- CHARTS ROW -->
+          <div class="grid grid-cols-3 gap-3 mb-4">
+            <!-- Token Usage Chart -->
+            <div class="animated-border opacity-0 animate-fade delay-5">
+              <div class="animated-border-inner p-4 rounded-lg">
+                <div class="flex items-center justify-between mb-3">
+                  <h3 class="text-[10px] font-display text-gray-400 tracking-wider">TOKEN USAGE</h3>
+                  <span class="text-[10px] text-neon-cyan">LIVE</span>
+                </div>
+                <canvas id="tokenChart" height="120"></canvas>
+              </div>
+            </div>
+
+            <!-- Cost Tracker -->
+            <div class="animated-border opacity-0 animate-fade delay-6">
+              <div class="animated-border-inner p-4 rounded-lg">
+                <div class="flex items-center justify-between mb-3">
+                  <h3 class="text-[10px] font-display text-gray-400 tracking-wider">SESSION COST</h3>
+                  <span class="text-[10px] text-neon-green">$2.47</span>
+                </div>
+                <canvas id="costChart" height="120"></canvas>
+              </div>
+            </div>
+
+            <!-- Skills Usage -->
+            <div class="animated-border opacity-0 animate-fade delay-7">
+              <div class="animated-border-inner p-4 rounded-lg">
+                <div class="flex items-center justify-between mb-3">
+                  <h3 class="text-[10px] font-display text-gray-400 tracking-wider">SKILLS USAGE</h3>
+                  <span class="text-[10px] text-neon-orange">THIS WEEK</span>
+                </div>
+                <canvas id="skillsChart" height="120"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- ANIMATED COUNTERS ROW -->
+          <div class="grid grid-cols-4 gap-3 mb-4">
+            <div class="bg-cyber-800 border border-cyber-600 rounded-lg p-4 text-center opacity-0 animate-bounce delay-3">
+              <p class="text-2xl font-display font-bold text-neon-cyan">
+                <span class="counter" data-target="47823">0</span>
+              </p>
+              <p class="text-[10px] text-gray-500 mt-1 uppercase tracking-wider">Tokens In</p>
+              <div class="mt-2 h-1 bg-cyber-600 rounded overflow-hidden">
+                <div class="h-full bg-neon-cyan rounded" style="width: 72%; animation: shimmer 2s infinite; background-size: 200% 100%; background-image: linear-gradient(90deg, #00f0ff 25%, #00ffcc 50%, #00f0ff 75%);"></div>
+              </div>
+            </div>
+            <div class="bg-cyber-800 border border-cyber-600 rounded-lg p-4 text-center opacity-0 animate-bounce delay-4">
+              <p class="text-2xl font-display font-bold text-neon-green">
+                <span class="counter" data-target="12456">0</span>
+              </p>
+              <p class="text-[10px] text-gray-500 mt-1 uppercase tracking-wider">Tokens Out</p>
+              <div class="mt-2 h-1 bg-cyber-600 rounded overflow-hidden">
+                <div class="h-full bg-neon-green rounded" style="width: 38%"></div>
+              </div>
+            </div>
+            <div class="bg-cyber-800 border border-cyber-600 rounded-lg p-4 text-center opacity-0 animate-bounce delay-5">
+              <p class="text-2xl font-display font-bold text-neon-orange">
+                <span class="counter" data-target="23">0</span>
+              </p>
+              <p class="text-[10px] text-gray-500 mt-1 uppercase tracking-wider">Tool Calls</p>
+              <div class="mt-2 h-1 bg-cyber-600 rounded overflow-hidden">
+                <div class="h-full bg-neon-orange rounded" style="width: 55%"></div>
+              </div>
+            </div>
+            <div class="bg-cyber-800 border border-cyber-600 rounded-lg p-4 text-center opacity-0 animate-bounce delay-6">
+              <p class="text-2xl font-display font-bold text-neon-pink">
+                $<span class="counter" data-target="2">0</span><span class="text-lg">.47</span>
+              </p>
+              <p class="text-[10px] text-gray-500 mt-1 uppercase tracking-wider">Est. Cost</p>
+              <div class="mt-2 h-1 bg-cyber-600 rounded overflow-hidden">
+                <div class="h-full bg-neon-pink rounded" style="width: 24%"></div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- ===== TERMINAL ===== -->
+        <div class="h-64 border-t border-cyber-600 bg-cyber-900/95 flex flex-col opacity-0 animate-fade delay-4">
+          <!-- Terminal Header -->
+          <div class="flex items-center justify-between px-3 py-1.5 border-b border-cyber-600 bg-cyber-800/50">
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] font-display text-neon-green tracking-wider">TERMINAL</span>
+              <span class="text-gray-600 text-[10px]">zsh</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <button class="text-[10px] text-gray-500 hover:text-neon-cyan transition">Clear</button>
+              <button class="text-[10px] text-gray-500 hover:text-neon-cyan transition">Split</button>
+              <span class="text-[10px] text-gray-600">bash - 80x24</span>
+            </div>
+          </div>
+          <!-- Terminal Body -->
+          <div class="flex-1 overflow-y-auto p-3 text-xs leading-relaxed" id="terminal-output">
+            <div class="terminal-line">
+              <span class="text-neon-green">jbm@macbook</span><span class="text-gray-500">:</span><span class="text-neon-cyan">~/new-project</span><span class="text-gray-500"> $</span>
+              <span class="text-gray-300"> claude</span>
+            </div>
+            <div class="terminal-line text-gray-600 mt-1">
+              Claude Code v1.0.8 - Anthropic CLI
+            </div>
+            <div class="terminal-line text-gray-600">
+              Model: claude-opus-4-6 | Context: 200k tokens
+            </div>
+            <div class="terminal-line mt-2">
+              <span class="text-neon-orange">></span>
+              <span class="text-gray-300"> use the astro-ui-patterns skill</span>
+            </div>
+            <div class="terminal-line mt-1">
+              <span class="text-neon-pink font-medium">Using skill: astro-ui-patterns</span>
+            </div>
+            <div class="terminal-line text-gray-500 mt-1">
+              Reading skills/development/astro-ui-patterns.md...
+            </div>
+            <div class="terminal-line mt-1">
+              <span class="success">Ready.</span> <span class="text-gray-500">Available patterns: animations, loading states, charts, hover effects</span>
+            </div>
+            <div class="terminal-line mt-2">
+              <span class="text-neon-orange">></span>
+              <span class="text-gray-300"> add skeleton loaders to the directory cards</span>
+            </div>
+            <div class="terminal-line text-gray-500 mt-1">
+              <span class="text-neon-cyan">Read</span> src/components/DirectoryCard.astro
+            </div>
+            <div class="terminal-line text-gray-500">
+              <span class="text-neon-cyan">Edit</span> src/components/DirectoryCard.astro <span class="success">+24 lines</span>
+            </div>
+            <div class="terminal-line mt-1">
+              <span class="success">Done.</span> <span class="text-gray-500">Added shimmer skeleton with 3 card placeholders.</span>
+            </div>
+            <div class="terminal-line mt-2">
+              <span class="text-neon-orange">></span>
+              <span class="cursor"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT SIDEBAR: SKILL DETAIL / MISSION BRIEFING -->
+      <aside class="w-64 border-l border-cyber-600 bg-cyber-900/80 flex flex-col opacity-0 animate-slide-right delay-3">
+        <div class="p-3 border-b border-cyber-600">
+          <div class="text-[10px] font-display text-neon-orange uppercase tracking-widest" style="animation: flicker 5s infinite;">Mission Briefing</div>
+        </div>
+        <div class="flex-1 overflow-y-auto p-3 space-y-4">
+          <!-- Active Skill Detail -->
+          <div>
+            <div class="text-[10px] text-gray-600 uppercase tracking-widest mb-2">Active Skill</div>
+            <div class="bg-cyber-700 border border-neon-cyan/20 rounded-lg p-3 border-glow-cyan">
+              <h3 class="text-sm text-neon-cyan font-medium">astro-ui-patterns</h3>
+              <p class="text-[11px] text-gray-400 mt-1">Animations, loading states, and data visualization for Astro sites</p>
+              <div class="mt-3 space-y-1.5">
+                <div class="text-[10px] text-gray-500 flex items-center gap-1.5">
+                  <span class="text-neon-green">1.</span> CSS animations (fade, slide, scale)
+                </div>
+                <div class="text-[10px] text-gray-500 flex items-center gap-1.5">
+                  <span class="text-neon-green">2.</span> View Transitions API
+                </div>
+                <div class="text-[10px] text-gray-500 flex items-center gap-1.5">
+                  <span class="text-neon-green">3.</span> Scroll-triggered animations
+                </div>
+                <div class="text-[10px] text-gray-500 flex items-center gap-1.5">
+                  <span class="text-neon-green">4.</span> Loading states & skeletons
+                </div>
+                <div class="text-[10px] text-gray-500 flex items-center gap-1.5">
+                  <span class="text-neon-green">5.</span> Charts (Chart.js, CSS-only)
+                </div>
+                <div class="text-[10px] text-gray-500 flex items-center gap-1.5">
+                  <span class="text-neon-green">6.</span> Performance tips
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Trigger Phrases -->
+          <div>
+            <div class="text-[10px] text-gray-600 uppercase tracking-widest mb-2">Quick Triggers</div>
+            <div class="space-y-1">
+              <button class="w-full text-left text-[10px] bg-cyber-700 hover:bg-cyber-600 text-gray-400 hover:text-neon-cyan px-2 py-1.5 rounded transition">"add animations"</button>
+              <button class="w-full text-left text-[10px] bg-cyber-700 hover:bg-cyber-600 text-gray-400 hover:text-neon-cyan px-2 py-1.5 rounded transition">"loading spinner"</button>
+              <button class="w-full text-left text-[10px] bg-cyber-700 hover:bg-cyber-600 text-gray-400 hover:text-neon-cyan px-2 py-1.5 rounded transition">"add charts"</button>
+              <button class="w-full text-left text-[10px] bg-cyber-700 hover:bg-cyber-600 text-gray-400 hover:text-neon-cyan px-2 py-1.5 rounded transition">"skeleton loader"</button>
+              <button class="w-full text-left text-[10px] bg-cyber-700 hover:bg-cyber-600 text-gray-400 hover:text-neon-cyan px-2 py-1.5 rounded transition">"view transitions"</button>
+            </div>
+          </div>
+
+          <!-- Recent Activity -->
+          <div>
+            <div class="text-[10px] text-gray-600 uppercase tracking-widest mb-2">Activity Log</div>
+            <div class="space-y-2">
+              <div class="flex gap-2 text-[10px]">
+                <span class="text-gray-600 shrink-0">14:32</span>
+                <span class="text-gray-400"><span class="text-neon-cyan">Read</span> astro-ui-patterns.md</span>
+              </div>
+              <div class="flex gap-2 text-[10px]">
+                <span class="text-gray-600 shrink-0">14:33</span>
+                <span class="text-gray-400"><span class="text-neon-cyan">Edit</span> DirectoryCard.astro</span>
+              </div>
+              <div class="flex gap-2 text-[10px]">
+                <span class="text-gray-600 shrink-0">14:33</span>
+                <span class="text-gray-400"><span class="text-neon-green">Done</span> Skeleton loaders added</span>
+              </div>
+              <div class="flex gap-2 text-[10px]">
+                <span class="text-gray-600 shrink-0">14:34</span>
+                <span class="text-gray-400"><span class="text-neon-orange">Wait</span> Awaiting input...</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Progress -->
+          <div>
+            <div class="text-[10px] text-gray-600 uppercase tracking-widest mb-2">Session Progress</div>
+            <div class="space-y-2">
+              <div>
+                <div class="flex justify-between text-[10px] mb-1">
+                  <span class="text-gray-500">Context Used</span>
+                  <span class="text-neon-cyan">38%</span>
+                </div>
+                <div class="h-1.5 bg-cyber-600 rounded overflow-hidden">
+                  <div class="h-full bg-gradient-to-r from-neon-cyan to-neon-green rounded" style="width: 38%"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] mb-1">
+                  <span class="text-gray-500">Quota</span>
+                  <span class="text-neon-green">62% remaining</span>
+                </div>
+                <div class="h-1.5 bg-cyber-600 rounded overflow-hidden">
+                  <div class="h-full bg-gradient-to-r from-neon-green to-neon-yellow rounded" style="width: 62%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- ===== BOTTOM STATUS BAR ===== -->
+    <footer class="flex items-center justify-between px-4 py-1.5 border-t border-cyber-600 bg-cyber-900/90 text-[10px] opacity-0 animate-fade delay-8">
+      <div class="flex items-center gap-4">
+        <span class="text-gray-500">claude-opus-4-6</span>
+        <span class="text-cyber-500">|</span>
+        <span class="text-gray-500">Session: <span class="text-neon-green">47m 23s</span></span>
+        <span class="text-cyber-500">|</span>
+        <span class="text-gray-500">Turns: <span class="text-neon-cyan">12</span></span>
+        <span class="text-cyber-500">|</span>
+        <span class="text-gray-500">Project: <span class="text-neon-orange">site-camping-native</span></span>
+      </div>
+      <div class="flex items-center gap-4">
+        <span class="text-gray-500">Input: <span class="text-neon-cyan">47,823</span> tokens</span>
+        <span class="text-cyber-500">|</span>
+        <span class="text-gray-500">Output: <span class="text-neon-green">12,456</span> tokens</span>
+        <span class="text-cyber-500">|</span>
+        <span class="text-gray-500">Cost: <span class="text-neon-pink">$2.47</span></span>
+        <span class="text-cyber-500">|</span>
+        <span class="text-gray-600">NEXUS v0.1.0</span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    // ===== MATRIX RAIN =====
+    const canvas = document.getElementById('matrix-bg');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*()';
+    const fontSize = 12;
+    const columns = Math.floor(canvas.width / fontSize);
+    const drops = Array(columns).fill(1);
+
+    function drawMatrix() {
+      ctx.fillStyle = 'rgba(10, 10, 15, 0.05)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#00ff41';
+      ctx.font = `${fontSize}px JetBrains Mono`;
+
+      for (let i = 0; i < drops.length; i++) {
+        const char = chars[Math.floor(Math.random() * chars.length)];
+        ctx.fillText(char, i * fontSize, drops[i] * fontSize);
+        if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+          drops[i] = 0;
+        }
+        drops[i]++;
+      }
+    }
+    setInterval(drawMatrix, 50);
+
+    window.addEventListener('resize', () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    });
+
+    // ===== CHART.JS CONFIG =====
+    Chart.defaults.color = '#555';
+    Chart.defaults.borderColor = 'rgba(255,255,255,0.03)';
+    Chart.defaults.font.family = 'JetBrains Mono';
+    Chart.defaults.font.size = 9;
+
+    // Token Usage - Area Chart
+    new Chart(document.getElementById('tokenChart'), {
+      type: 'line',
+      data: {
+        labels: ['', '10m', '20m', '30m', '40m', ''],
+        datasets: [{
+          label: 'Input',
+          data: [0, 8200, 15400, 22100, 38500, 47823],
+          borderColor: '#00f0ff',
+          backgroundColor: 'rgba(0, 240, 255, 0.05)',
+          fill: true,
+          tension: 0.4,
+          pointRadius: 0,
+          borderWidth: 1.5,
+        }, {
+          label: 'Output',
+          data: [0, 2100, 4800, 7200, 9800, 12456],
+          borderColor: '#00ff41',
+          backgroundColor: 'rgba(0, 255, 65, 0.05)',
+          fill: true,
+          tension: 0.4,
+          pointRadius: 0,
+          borderWidth: 1.5,
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { display: false }, ticks: { display: true } },
+          y: { grid: { color: 'rgba(255,255,255,0.02)' }, ticks: { display: false } }
+        }
+      }
+    });
+
+    // Cost Tracker - Bar Chart
+    new Chart(document.getElementById('costChart'), {
+      type: 'bar',
+      data: {
+        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Today'],
+        datasets: [{
+          data: [1.20, 3.40, 0.80, 2.10, 4.50, 2.47],
+          backgroundColor: (ctx) => {
+            return ctx.dataIndex === 5 ? '#ff6b00' : 'rgba(255, 107, 0, 0.2)';
+          },
+          borderRadius: 3,
+          borderSkipped: false,
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { display: false } },
+          y: { grid: { color: 'rgba(255,255,255,0.02)' }, ticks: { display: false } }
+        }
+      }
+    });
+
+    // Skills Usage - Doughnut
+    new Chart(document.getElementById('skillsChart'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Dev', 'Marketing', 'Planning', 'Content', 'Security'],
+        datasets: [{
+          data: [12, 8, 5, 3, 2],
+          backgroundColor: ['#00f0ff', '#ff6b00', '#b026ff', '#ff0080', '#00ff41'],
+          borderWidth: 0,
+          spacing: 2,
+        }]
+      },
+      options: {
+        responsive: true,
+        cutout: '65%',
+        plugins: {
+          legend: { display: false }
+        }
+      }
+    });
+
+    // ===== ANIMATED COUNTERS =====
+    document.querySelectorAll('.counter').forEach(counter => {
+      const target = parseInt(counter.dataset.target);
+      const duration = 2000;
+      const step = target / (duration / 16);
+      let current = 0;
+      const update = () => {
+        current += step;
+        if (current < target) {
+          counter.textContent = Math.floor(current).toLocaleString();
+          requestAnimationFrame(update);
+        } else {
+          counter.textContent = target.toLocaleString();
+        }
+      };
+      setTimeout(update, 800);
+    });
+
+    // ===== CATEGORY TAB SWITCHING =====
+    document.querySelectorAll('.cat-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+      });
+    });
+
+    // ===== TERMINAL TYPING EFFECT =====
+    // (static for mockup - in real app this would be live xterm.js)
+  </script>
+</body>
+</html>
